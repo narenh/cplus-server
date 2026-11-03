@@ -963,7 +963,7 @@ questions, gate on different things, and are not interchangeable:
 | Access requires | holding a Prowlarr-backed action | nothing — that's the point |
 | Categories | movies only | `imdb_id`: movies only. `query`: not scoped — TV, anime, anything |
 | Recommendations | one per permitted action, plus the Request action | **never** — always no recommendation |
-| Phases | `preferred` then `all`, when a preferred indexer is set and the caller holds an action | `imdb_id`: same. `query`: always a single `all` |
+| Phases | `preferred` then `all`, when a preferred indexer is set and the caller holds an action | `preferred` then `all`, when a preferred indexer is set, for `imdb_id` and `query` alike |
 
 `GET /titles/{imdb_id}/actions` is what tvOS calls when a movie's detail page
 opens. Response lines carry `releases` (the parsed, tagged, full-disc-filtered
@@ -1046,10 +1046,10 @@ holding any action: exactly one of `imdb_id` or `query`, giving both or
 neither a 400. No quality profile is ever consulted — there is no action here
 to score against, and picking a release to grab directly
 (`POST /manager/grab`) doesn't need one — so `recommendations` is always empty
-and every result is returned as-is. `imdb_id` mode still races the
-preferred-indexer call the same way `/titles/{imdb_id}/actions` does; `query`
-mode is a single phase regardless, since there is nothing to race a
-recommendation against either way. Results are still parsed, tagged and
+and every result is returned as-is. Both modes still race the
+preferred-indexer call the same way `/titles/{imdb_id}/actions` does: the
+`preferred` line puts that indexer's results on screen first and is how the
+admin app learns which indexer to open its filter on. Results are still parsed, tagged and
 full-disc-filtered exactly as for a title's actions. Note the parser is tuned
 for movie names: a TV release tags resolution, source and HDR correctly, while
 `base_title` and `release_group` mean less.

@@ -11,9 +11,13 @@ recommendation scored against its quality profile.
 **Free-text search** is a string the user typed. No quality profile can
 meaningfully rank the results of an arbitrary string, so **no recommendation is
 attempted and every profile is ignored** — ``recommendations`` is always ``{}``.
-With no recommendation to race for, there is nothing to gain from splitting the
-fetch, so a text query is a single phase. It is also not category-scoped: TV and
-anything else Prowlarr indexes can come back.
+It is still split into the same two phases when a preferred indexer is set, for
+two other reasons: the preferred indexer's results reach the screen before the
+slow fan-out finishes, and the ``preferred`` line is the only way a client
+learns which indexer is the preferred one — the admin app opens its indexer
+filter on it. The split costs Prowlarr nothing it was not already doing, since
+the unscoped call searches that indexer too. A text query is also not
+category-scoped: TV and anything else Prowlarr indexes can come back.
 
 ``preferred_only`` collapses either mode to a single call scoped to the admin's
 preferred indexer. If no preferred indexer is configured the flag is a no-op and
@@ -160,10 +164,11 @@ async def stream_search(
     # and every profile is ignored.
     scorable: Sequence[ScorableAction] = () if text_mode else actions
 
-    # The preferred/all split exists to race a recommendation out early. With
-    # nothing to score, and when the caller asked for one indexer only, there is
-    # no second phase worth having.
-    two_phase = not text_mode and not preferred_only and preferred_indexer_id is not None
+    # The preferred/all split races the preferred indexer's results (and, for
+    # an IMDB search, a recommendation) out early, and names that indexer to the
+    # client. When the caller asked for one indexer only, there is no second
+    # phase worth having.
+    two_phase = not preferred_only and preferred_indexer_id is not None
 
     if not two_phase:
         # `preferred_only` with nothing configured is a no-op rather than an

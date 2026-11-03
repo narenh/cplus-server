@@ -408,19 +408,24 @@ async def test_a_text_query_never_recommends() -> None:
     assert [r.guid for r in everything.releases] == ["a", "b"]
 
 
-async def test_a_text_query_is_a_single_phase_even_with_a_preferred_indexer() -> None:
+async def test_a_text_query_has_a_preferred_phase_when_a_preferred_indexer_is_set() -> None:
+    # Not for a recommendation — there is none — but so the preferred indexer's
+    # results land first and the client learns which indexer that is.
     prowlarr = StubProwlarr(
         preferred=[release("p", indexer_id=7)],
-        everything=[release("a", indexer_id=2)],
+        everything=[release("p", indexer_id=7), release("a", indexer_id=2)],
     )
 
     phases = await collect(
         prowlarr=prowlarr, query="dune", actions=[action(1)], preferred_indexer_id=7
     )
 
-    assert [p.phase for p in phases] == ["all"]
-    # One call, unscoped: there is no recommendation to race for.
-    assert prowlarr.calls == [("dune", None)]
+    assert [p.phase for p in phases] == ["preferred", "all"]
+    assert [r.guid for r in phases[0].releases] == ["p"]
+    assert [r.guid for r in phases[1].releases] == ["a"]
+    assert all(p.recommendations == {} for p in phases)
+    assert set(prowlarr.calls) == {("dune", None), ("dune", (7,))}
+    assert set(prowlarr.modes) == {"query"}
 
 
 async def test_a_failing_text_query_still_terminates_the_stream() -> None:
