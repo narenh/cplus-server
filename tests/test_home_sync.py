@@ -428,6 +428,25 @@ async def test_a_round_trip_is_byte_for_byte_stable(
     assert written.json() == fetched.json() == pushed
 
 
+@respx.mock
+async def test_a_discover_shelf_round_trips(
+    client: httpx.AsyncClient, plex_headers: dict
+) -> None:
+    """Its path is empty, as both the app and the admin UI write it."""
+    mock_seerr_auth()
+    await signed_in(client, plex_headers)
+    watchlist = shelf(
+        id="watchlist", path="", discoverHubKey="/library/sections/watchlist/all"
+    )
+    pushed = home_payload(homeShelves=[shelf(), watchlist])
+
+    written = await client.put("/home", headers=plex_headers, json=pushed)
+    fetched = await client.get("/home", headers=plex_headers)
+
+    assert written.status_code == 200
+    assert written.json() == fetched.json() == pushed
+
+
 # --------------------------------------------------------------------------- #
 # PUT — what a client may not send
 # --------------------------------------------------------------------------- #
@@ -451,6 +470,14 @@ async def test_a_round_trip_is_byte_for_byte_stable(
         (
             home_payload(homeShelves=[{k: v for k, v in shelf().items() if k != "path"}]),
             "a shelf missing a required field",
+        ),
+        (
+            home_payload(homeShelves=[shelf(path="")]),
+            "a shelf with neither a library path nor a Discover hub",
+        ),
+        (
+            home_payload(homeShelves=[shelf(path="", discoverHubKey="")]),
+            "a shelf whose Discover hub is blank too",
         ),
     ],
 )

@@ -156,6 +156,10 @@ class HomeShelf(BaseModel):
     client invents a field on would otherwise be stored verbatim and handed
     back to the *admin* UI, which builds its editors from these dicts and knows
     nothing of it.
+
+    ``path`` is required but may be empty: a Discover shelf (Plex Watchlist,
+    Trending) has ``""`` there and its source in ``discoverHubKey``. A shelf
+    with neither has nothing to show and is rejected.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -163,10 +167,16 @@ class HomeShelf(BaseModel):
     id: str = Field(min_length=1, max_length=128)
     title: str = Field(max_length=256)
     description: str = Field(max_length=1024)
-    path: str = Field(min_length=1, max_length=1024)
+    path: str = Field(max_length=1024)
     discoverHubKey: str | None = Field(default=None, max_length=512)
     style: Literal[SHELF_STYLES]
     titleOnly: bool
+
+    @model_validator(mode="after")
+    def _has_a_source(self) -> HomeShelf:
+        if not self.path and not self.discoverHubKey:
+            raise ValueError("a shelf needs a path or a discoverHubKey")
+        return self
 
 
 class HomeDocument(BaseModel):
