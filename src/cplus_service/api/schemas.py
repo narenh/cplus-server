@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -171,12 +171,20 @@ class HomeShelf(BaseModel):
     discoverHubKey: str | None = Field(default=None, max_length=512)
     style: Literal[SHELF_STYLES]
     titleOnly: bool
+    #: Optional, unlike the rest: the app sends it only when it is on, and
+    #: versions from before it never do.
+    playImmediately: bool = False
 
     @model_validator(mode="after")
     def _has_a_source(self) -> HomeShelf:
         if not self.path and not self.discoverHubKey:
             raise ValueError("a shelf needs a path or a discoverHubKey")
         return self
+
+    def stored(self) -> dict[str, Any]:
+        """This shelf as it goes on file: as the client sent it, so no
+        ``playImmediately`` unless it is on."""
+        return self.model_dump(exclude=None if self.playImmediately else {"playImmediately"})
 
 
 class HomeDocument(BaseModel):

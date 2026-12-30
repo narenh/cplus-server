@@ -184,6 +184,13 @@ async def collection_picker_context(
 # --------------------------------------------------------------------------- #
 
 
+def _with_new_source(current: dict[str, Any], defaults: dict[str, Any]) -> dict[str, Any]:
+    """``current`` showing something else. Play Immediately goes with the old
+    source, as it does when the app changes one."""
+    kept = {key: value for key, value in current.items() if key != "playImmediately"}
+    return {**kept, **defaults}
+
+
 async def apply_shelf_update(
     config: Config,
     state: AppState,
@@ -222,7 +229,7 @@ async def apply_shelf_update(
         defaults = resolve_collection_source(source, collection_title, libraries_by_id)
         if defaults is None:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "No such collection.")
-        return {**current, **defaults}
+        return _with_new_source(current, defaults)
 
     parsed = collection_shelf_library_id(current, libraries_by_id)
     current_source = f"{COLLECTIONS_PREFIX}{parsed[0]}" if parsed else source_of(current)
@@ -240,12 +247,12 @@ async def apply_shelf_update(
         defaults = await first_collection_defaults(config, state, library_id)
         if defaults is None:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "That library has no collections.")
-        return {**current, **defaults}
+        return _with_new_source(current, defaults)
 
     defaults = resolve_source(source, libraries_by_id)
     if defaults is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "No such content source.")
-    return {**current, **defaults}
+    return _with_new_source(current, defaults)
 
 
 # --------------------------------------------------------------------------- #

@@ -257,9 +257,9 @@ def apply(home: HomeSettingsLike, incoming: HomeDocument) -> None:
     """
     home.home_carousel_enabled = incoming.carouselEnabled
     home.home_carousel_include_on_deck = incoming.carouselIncludeOnDeck
-    home.home_carousel = incoming.carouselShelf.model_dump()
-    home.home_shelves = [shelf.model_dump() for shelf in incoming.homeShelves]
-    home.home_top_shelf = incoming.topShelf.model_dump()
+    home.home_carousel = incoming.carouselShelf.stored()
+    home.home_shelves = [shelf.stored() for shelf in incoming.homeShelves]
+    home.home_top_shelf = incoming.topShelf.stored()
     home.home_modified_at = as_utc(incoming.modifiedAt)
 
 

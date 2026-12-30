@@ -447,6 +447,20 @@ async def test_a_discover_shelf_round_trips(
     assert written.json() == fetched.json() == pushed
 
 
+@respx.mock
+async def test_play_immediately_round_trips(client: httpx.AsyncClient, plex_headers: dict) -> None:
+    """Kept where it is on, and not added to shelves that never sent it."""
+    mock_seerr_auth()
+    await signed_in(client, plex_headers)
+    pushed = home_payload(homeShelves=[shelf(), shelf(id="trailers", playImmediately=True)])
+
+    written = await client.put("/home", headers=plex_headers, json=pushed)
+    fetched = await client.get("/home", headers=plex_headers)
+
+    assert written.status_code == 200
+    assert written.json() == fetched.json() == pushed
+
+
 # --------------------------------------------------------------------------- #
 # PUT — what a client may not send
 # --------------------------------------------------------------------------- #
